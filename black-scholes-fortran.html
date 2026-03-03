@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BLACK-SCHOLES OPTION PRICER - FORTRAN 77</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --amber: #ffb000;
+    --amber-dim: #cc8d00;
+    --amber-glow: #ffb00044;
+    --amber-bright: #ffd866;
+    --bg-dark: #0a0a08;
+    --bg-card: #111110;
+    --bg-terminal: #0c0c04;
+    --green: #33ff33;
+    --red: #ff4444;
+    --cyan: #00cccc;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg-dark);
+    color: var(--amber);
+    font-family: 'IBM Plex Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+  @keyframes flicker {
+    0%, 100% { opacity: 1; }
+    92% { opacity: 1; }
+    93% { opacity: 0.97; }
+    94% { opacity: 1; }
+  }
+  .crt-wrap { animation: flicker 4s infinite; }
+  header {
+    border-bottom: 2px solid var(--amber-dim);
+    padding: 1.5rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .title-block h1 {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-shadow: 0 0 20px var(--amber-glow), 0 0 40px rgba(255,176,0,0.15);
+  }
+  .title-block .subtitle {
+    font-size: 0.7rem;
+    color: var(--amber-dim);
+    letter-spacing: 0.3em;
+    margin-top: 0.25rem;
+  }
+  .header-meta {
+    text-align: right;
+    font-size: 0.65rem;
+    color: var(--amber-dim);
+    line-height: 1.6;
+    letter-spacing: 0.1em;
+  }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    min-height: calc(100vh - 80px);
+  }
+  @media (max-width: 900px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+  .source-panel {
+    border-right: 2px solid var(--amber-dim);
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-header {
+    padding: 0.75rem 1.25rem;
+    border-bottom: 1px solid rgba(255,176,0,0.2);
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: var(--amber-dim);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .panel-header .dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+    margin-right: 0.5rem;
+  }
+  .source-code {
+    flex: 1;
+    padding: 1rem 0.5rem 1rem 0;
+    overflow-y: auto;
+    background: var(--bg-terminal);
+    font-size: 0.72rem;
+    line-height: 1.7;
+  }
+  .source-code .line {
+    display: flex;
+    padding: 0 0.75rem;
+    transition: background 0.15s;
+  }
+  .source-code .line:hover { background: rgba(255,176,0,0.05); }
+  .line-num {
+    display: inline-block;
+    width: 3ch;
+    text-align: right;
+    color: rgba(255,176,0,0.25);
+    margin-right: 1.5ch;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .line-content { white-space: pre; flex: 1; }
+  .kw { color: var(--amber-bright); font-weight: 600; }
+  .cm { color: rgba(255,176,0,0.35); font-style: italic; }
+  .fn { color: var(--cyan); }
+  .num { color: var(--green); }
+  .calc-panel {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-card);
+  }
+  .calc-body {
+    flex: 1;
+    padding: 1.5rem 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+  .input-group { display: flex; flex-direction: column; gap: 0.3rem; }
+  .input-group label {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--amber-dim);
+  }
+  .input-row { display: flex; align-items: center; gap: 0.75rem; }
+  .input-row input {
+    flex: 1;
+    background: var(--bg-terminal);
+    border: 1px solid rgba(255,176,0,0.2);
+    color: var(--amber);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1.1rem;
+    padding: 0.6rem 0.75rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .input-row input:focus {
+    border-color: var(--amber);
+    box-shadow: 0 0 12px var(--amber-glow);
+  }
+  .input-row .unit {
+    font-size: 0.7rem;
+    color: var(--amber-dim);
+    width: 3ch;
+  }
+  .desc {
+    font-size: 0.6rem;
+    color: rgba(255,176,0,0.3);
+    margin-top: 0.1rem;
+  }
+  .compute-btn {
+    background: transparent;
+    border: 2px solid var(--amber);
+    color: var(--amber);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    letter-spacing: 0.25em;
+    padding: 0.85rem 2rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 0.5rem;
+    text-transform: uppercase;
+  }
+  .compute-btn:hover {
+    background: var(--amber);
+    color: var(--bg-dark);
+    box-shadow: 0 0 30px var(--amber-glow);
+  }
+  .compute-btn:active { transform: scale(0.98); }
+  .results-box {
+    border: 1px solid rgba(255,176,0,0.2);
+    background: var(--bg-terminal);
+    padding: 1.25rem;
+    margin-top: auto;
+  }
+  .results-box .results-header {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--amber-dim);
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid rgba(255,176,0,0.1);
+  }
+  .result-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0.3rem 0;
+    font-size: 0.8rem;
+  }
+  .result-line .rlabel {
+    color: var(--amber-dim);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+  }
+  .result-line .rvalue {
+    font-size: 1rem;
+    font-weight: 600;
+    text-shadow: 0 0 10px var(--amber-glow);
+  }
+  .result-line.price-line .rvalue {
+    font-size: 1.6rem;
+    color: var(--green);
+    text-shadow: 0 0 15px rgba(51,255,51,0.3);
+  }
+  .result-line.put-line .rvalue {
+    font-size: 1.2rem;
+    color: var(--red);
+    text-shadow: 0 0 10px rgba(255,68,68,0.2);
+  }
+  .result-divider {
+    border: none;
+    border-top: 1px solid rgba(255,176,0,0.1);
+    margin: 0.5rem 0;
+  }
+  .error-msg {
+    color: var(--red);
+    font-size: 0.75rem;
+    text-shadow: 0 0 8px rgba(255,68,68,0.3);
+    padding: 0.5rem 0;
+  }
+  .formula-note {
+    font-size: 0.55rem;
+    color: rgba(255,176,0,0.2);
+    margin-top: 1rem;
+    line-height: 1.6;
+    letter-spacing: 0.05em;
+  }
+  @keyframes blink {
+    0%, 50% { opacity: 1; }
+    51%, 100% { opacity: 0; }
+  }
+  .cursor-blink::after {
+    content: '\2588';
+    animation: blink 1s step-end infinite;
+    margin-left: 2px;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .boot-anim { animation: fadeUp 0.4s ease-out both; }
+  .boot-anim:nth-child(1) { animation-delay: 0.1s; }
+  .boot-anim:nth-child(2) { animation-delay: 0.15s; }
+  .boot-anim:nth-child(3) { animation-delay: 0.2s; }
+  .boot-anim:nth-child(4) { animation-delay: 0.25s; }
+  .boot-anim:nth-child(5) { animation-delay: 0.3s; }
+  .boot-anim:nth-child(6) { animation-delay: 0.35s; }
+  .boot-anim:nth-child(7) { animation-delay: 0.4s; }
+  .boot-anim:nth-child(8) { animation-delay: 0.45s; }
+  .source-code::-webkit-scrollbar { width: 6px; }
+  .source-code::-webkit-scrollbar-track { background: var(--bg-terminal); }
+  .source-code::-webkit-scrollbar-thumb { background: rgba(255,176,0,0.2); }
+  .source-code::-webkit-scrollbar-thumb:hover { background: rgba(255,176,0,0.4); }
+</style>
+</head>
+<body>
+<div class="crt-wrap">
+  <header>
+    <div class="title-block">
+      <h1>BLACK-SCHOLES OPTION PRICER</h1>
+      <div class="subtitle">FORTRAN 77 &middot; COMPILED VIA WASM &middot; CIRCA 1973 / 2026</div>
+    </div>
+    <div class="header-meta">
+      TERRY COLLEGE OF BUSINESS<br>
+      UNIVERSITY OF GEORGIA<br>
+      DERIVATIVES &mdash; SPRING 2026
+    </div>
+  </header>
+  <div class="main-grid">
+    <div class="source-panel">
+      <div class="panel-header">
+        <span><span class="dot"></span>BSCALL.F &mdash; SOURCE LISTING</span>
+        <span>FORTRAN 77</span>
+      </div>
+      <div class="source-code" id="sourceCode"></div>
+    </div>
+    <div class="calc-panel">
+      <div class="panel-header">
+        <span><span class="dot"></span>INTERACTIVE TERMINAL</span>
+        <span>RUN MODULE</span>
+      </div>
+      <div class="calc-body">
+        <div class="input-group boot-anim">
+          <label>SPOT PRICE (S)</label>
+          <div class="input-row">
+            <input type="number" id="inS" value="100" step="0.01" min="0.01">
+            <span class="unit">$</span>
+          </div>
+          <div class="desc">CURRENT PRICE OF THE UNDERLYING ASSET</div>
+        </div>
+        <div class="input-group boot-anim">
+          <label>STRIKE PRICE (K)</label>
+          <div class="input-row">
+            <input type="number" id="inK" value="105" step="0.01" min="0.01">
+            <span class="unit">$</span>
+          </div>
+          <div class="desc">EXERCISE PRICE OF THE OPTION CONTRACT</div>
+        </div>
+        <div class="input-group boot-anim">
+          <label>TIME TO EXPIRATION (T)</label>
+          <div class="input-row">
+            <input type="number" id="inT" value="0.50" step="0.01" min="0.001">
+            <span class="unit">YR</span>
+          </div>
+          <div class="desc">ANNUALIZED TIME TO MATURITY</div>
+        </div>
+        <div class="input-group boot-anim">
+          <label>RISK-FREE RATE (R)</label>
+          <div class="input-row">
+            <input type="number" id="inR" value="0.05" step="0.001" min="0">
+            <span class="unit">%</span>
+          </div>
+          <div class="desc">CONTINUOUS COMPOUNDING, DECIMAL FORM (0.05 = 5%)</div>
+        </div>
+        <div class="input-group boot-anim">
+          <label>VOLATILITY (&sigma;)</label>
+          <div class="input-row">
+            <input type="number" id="inSigma" value="0.20" step="0.01" min="0.001">
+            <span class="unit">&sigma;</span>
+          </div>
+          <div class="desc">ANNUALIZED STANDARD DEVIATION OF LOG RETURNS</div>
+        </div>
+        <button class="compute-btn boot-anim" onclick="compute()">&#9654; EXECUTE BSCALL.F</button>
+        <div class="results-box boot-anim">
+          <div class="results-header">OUTPUT &mdash; PROGRAM RESULTS</div>
+          <div id="resultsArea">
+            <div style="color: rgba(255,176,0,0.3); font-size: 0.75rem;" class="cursor-blink">AWAITING EXECUTION</div>
+          </div>
+        </div>
+        <div class="formula-note boot-anim">
+          C = S&middot;N(d&#8321;) &minus; K&middot;e&#8315;&#691;&#7488;&middot;N(d&#8322;) &nbsp; WHERE &nbsp;
+          d&#8321; = [ln(S/K) + (r + &sigma;&sup2;/2)T] / &sigma;&radic;T &nbsp;
+          d&#8322; = d&#8321; &minus; &sigma;&radic;T<br>
+          BLACK, F. &amp; SCHOLES, M. (1973). THE PRICING OF OPTIONS AND CORPORATE LIABILITIES. JPE 81(3), 637&ndash;654.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="bscall.js"></script>
+<script>
+var fortranSource = [
+  { t:'cm', c:'C     =============================================' },
+  { t:'cm', c:'C     BLACK-SCHOLES EUROPEAN OPTION PRICING MODEL' },
+  { t:'cm', c:'C     F. BLACK &amp; M. SCHOLES (1973)' },
+  { t:'cm', c:'C     JOURNAL OF POLITICAL ECONOMY, 81(3), 637-654' },
+  { t:'cm', c:'C     =============================================' },
+  { t:'cm', c:'C' },
+  { t:'',   c:'      <span class="kw">SUBROUTINE</span> <span class="fn">BSCALL</span>(S, K, T, R, SIGMA, CPRICE, PPRICE)' },
+  { t:'cm', c:'C' },
+  { t:'cm', c:'C     ARGUMENTS:' },
+  { t:'cm', c:'C       S      -- SPOT PRICE OF UNDERLYING ASSET' },
+  { t:'cm', c:'C       K      -- STRIKE (EXERCISE) PRICE' },
+  { t:'cm', c:'C       T      -- TIME TO EXPIRATION (YEARS)' },
+  { t:'cm', c:'C       R      -- RISK-FREE INTEREST RATE (CONTINUOUS)' },
+  { t:'cm', c:'C       SIGMA  -- VOLATILITY (ANNUALIZED STD DEV)' },
+  { t:'cm', c:'C       CPRICE -- OUTPUT: EUROPEAN CALL PRICE' },
+  { t:'cm', c:'C       PPRICE -- OUTPUT: EUROPEAN PUT PRICE' },
+  { t:'cm', c:'C' },
+  { t:'',   c:'      <span class="kw">IMPLICIT</span> <span class="kw">NONE</span>' },
+  { t:'',   c:'      <span class="kw">DOUBLE PRECISION</span> S, K, T, R, SIGMA' },
+  { t:'',   c:'      <span class="kw">DOUBLE PRECISION</span> CPRICE, PPRICE' },
+  { t:'',   c:'      <span class="kw">DOUBLE PRECISION</span> D1, D2' },
+  { t:'',   c:'      <span class="kw">DOUBLE PRECISION</span> <span class="fn">CND</span>' },
+  { t:'cm', c:'C' },
+  { t:'cm', c:'C     COMPUTE D1 AND D2' },
+  { t:'cm', c:'C' },
+  { t:'',   c:'      D1 = (<span class="fn">LOG</span>(S/K) + (R + <span class="num">0.5D0</span>*SIGMA**<span class="num">2</span>)*T)' },
+  { t:'',   c:'     &amp;     / (SIGMA*<span class="fn">SQRT</span>(T))' },
+  { t:'',   c:'      D2 = D1 - SIGMA*<span class="fn">SQRT</span>(T)' },
+  { t:'cm', c:'C' },
+  { t:'cm', c:'C     EUROPEAN CALL: C = S*N(D1) - K*EXP(-R*T)*N(D2)' },
+  { t:'cm', c:'C' },
+  { t:'',   c:'      CPRICE = S*<span class="fn">CND</span>(D1) - K*<span class="fn">EXP</span>(-R*T)*<span class="fn">CND</span>(D2)' },
+  { t:'cm', c:'C' },
+  { t:'cm', c:'C     EUROPEAN PUT VIA PUT-CALL PARITY' },
+  { t:'cm', c:'C' },
+  { t:'',   c:'      PPRICE = CPRICE - S + K*<span class="fn">EXP</span>(-R*T)' },
+  { t:'cm', c:'C' },
+  { t:'',   c:'      <span class="kw">RETURN</span>' },
+  { t:'',   c:'      <span class="kw">END</span>' },
+  { t:'cm', c:'C' },
+  { t:'cm', c:'C' },
+  { t:'cm', c:'C     =============================================' },
+  { t:'cm', c:'C     CUMULATIVE NORMAL DISTRIBUTION FUNCTION' },
+  { t:'cm', c:'C     APPROXIMATION: ABRAMOWITZ &amp; STEGUN (1964)' },
+  { t:'cm', c:'C     HANDBOOK OF MATHEMATICAL FUNCTIONS, 26.2.17' },
+  { t:'cm', c:'C     =============================================' },
+  { t:'cm', c:'C' },
+  { t:'',   c:'      <span class="kw">DOUBLE PRECISION</span> <span class="kw">FUNCTION</span> <span class="fn">CND</span>(X)' },
+  { t:'',   c:'      <span class="kw">IMPLICIT</span> <span class="kw">NONE</span>' },
+  { t:'',   c:'      <span class="kw">DOUBLE PRECISION</span> X' },
+  { t:'',   c:'      <span class="kw">DOUBLE PRECISION</span> L, K2, A1, A2, A3, A4, A5' },
+  { t:'',   c:'      <span class="kw">DOUBLE PRECISION</span> PI' },
+  { t:'',   c:'      <span class="kw">PARAMETER</span> (PI = <span class="num">3.141592653589793D0</span>)' },
+  { t:'',   c:'      <span class="kw">PARAMETER</span> (A1 = <span class="num">0.31938153D0</span>)' },
+  { t:'',   c:'      <span class="kw">PARAMETER</span> (A2 = <span class="num">-0.356563782D0</span>)' },
+  { t:'',   c:'      <span class="kw">PARAMETER</span> (A3 = <span class="num">1.781477937D0</span>)' },
+  { t:'',   c:'      <span class="kw">PARAMETER</span> (A4 = <span class="num">-1.821255978D0</span>)' },
+  { t:'',   c:'      <span class="kw">PARAMETER</span> (A5 = <span class="num">1.330274429D0</span>)' },
+  { t:'cm', c:'C' },
+  { t:'',   c:'      L = <span class="fn">ABS</span>(X)' },
+  { t:'',   c:'      K2 = <span class="num">1.0D0</span> / (<span class="num">1.0D0</span> + <span class="num">0.2316419D0</span>*L)' },
+  { t:'',   c:'      <span class="fn">CND</span> = <span class="num">1.0D0</span> - <span class="num">1.0D0</span>/<span class="fn">SQRT</span>(<span class="num">2.0D0</span>*PI)' },
+  { t:'',   c:'     &amp;    * <span class="fn">EXP</span>(-L*L/<span class="num">2.0D0</span>)' },
+  { t:'',   c:'     &amp;    * (A1*K2 + A2*K2**<span class="num">2</span> + A3*K2**<span class="num">3</span>' },
+  { t:'',   c:'     &amp;    +  A4*K2**<span class="num">4</span> + A5*K2**<span class="num">5</span>)' },
+  { t:'cm', c:'C' },
+  { t:'',   c:'      <span class="kw">IF</span> (X .LT. <span class="num">0.0D0</span>) <span class="fn">CND</span> = <span class="num">1.0D0</span> - <span class="fn">CND</span>' },
+  { t:'cm', c:'C' },
+  { t:'',   c:'      <span class="kw">RETURN</span>' },
+  { t:'',   c:'      <span class="kw">END</span>' }
+];
+
+var sourceEl = document.getElementById('sourceCode');
+fortranSource.forEach(function(line, i) {
+  var div = document.createElement('div');
+  div.className = 'line';
+  var num = document.createElement('span');
+  num.className = 'line-num';
+  num.textContent = i + 1;
+  var content = document.createElement('span');
+  content.className = 'line-content';
+  if (line.t === 'cm') {
+    content.innerHTML = '<span class="cm">' + line.c + '</span>';
+  } else {
+    content.innerHTML = line.c;
+  }
+  div.appendChild(num);
+  div.appendChild(content);
+  sourceEl.appendChild(div);
+});
+
+var bsFull = null;
+var wasmModule = null;
+var wasmReady = false;
+
+BSModule().then(function(Module) {
+  wasmModule = Module;
+  bsFull = Module.cwrap('bs_full', 'number', ['number','number','number','number','number']);
+  wasmReady = true;
+  compute();
+});
+
+function compute() {
+  var S     = parseFloat(document.getElementById('inS').value);
+  var K     = parseFloat(document.getElementById('inK').value);
+  var T     = parseFloat(document.getElementById('inT').value);
+  var R     = parseFloat(document.getElementById('inR').value);
+  var SIGMA = parseFloat(document.getElementById('inSigma').value);
+  var area  = document.getElementById('resultsArea');
+
+  if (!wasmReady) {
+    area.innerHTML = '<div style="color: rgba(255,176,0,0.3); font-size: 0.75rem;" class="cursor-blink">LOADING WASM MODULE...</div>';
+    return;
+  }
+
+  if (T <= 0 || SIGMA <= 0 || S <= 0 || K <= 0 || isNaN(S) || isNaN(K) || isNaN(T) || isNaN(SIGMA)) {
+    area.innerHTML = '<div class="error-msg">*** ERROR: S, K, T, SIGMA MUST BE &gt; 0 ***</div>';
+    return;
+  }
+
+  /* bs_full returns a pointer to 7 doubles in Wasm memory:
+     [0] cprice  [1] pprice  [2] d1  [3] d2  [4] nd1  [5] nd2  [6] pvk */
+  var ptr = bsFull(S, K, T, R, SIGMA);
+  var idx = ptr / 8;  /* byte offset -> Float64 index */
+  var CPRICE = wasmModule.HEAPF64[idx];
+  var PPRICE = wasmModule.HEAPF64[idx + 1];
+  var D1     = wasmModule.HEAPF64[idx + 2];
+  var D2     = wasmModule.HEAPF64[idx + 3];
+  var ND1    = wasmModule.HEAPF64[idx + 4];
+  var ND2    = wasmModule.HEAPF64[idx + 5];
+  var PVK    = wasmModule.HEAPF64[idx + 6];
+
+  area.innerHTML =
+    '<div class="result-line price-line">' +
+      '<span class="rlabel">CALL PRICE (C)</span>' +
+      '<span class="rvalue">$' + CPRICE.toFixed(4) + '</span>' +
+    '</div>' +
+    '<div class="result-line put-line">' +
+      '<span class="rlabel">PUT PRICE (P)</span>' +
+      '<span class="rvalue">$' + PPRICE.toFixed(4) + '</span>' +
+    '</div>' +
+    '<hr class="result-divider">' +
+    '<div class="result-line">' +
+      '<span class="rlabel">d\u2081</span>' +
+      '<span class="rvalue">' + D1.toFixed(6) + '</span>' +
+    '</div>' +
+    '<div class="result-line">' +
+      '<span class="rlabel">d\u2082</span>' +
+      '<span class="rvalue">' + D2.toFixed(6) + '</span>' +
+    '</div>' +
+    '<div class="result-line">' +
+      '<span class="rlabel">N(d\u2081)</span>' +
+      '<span class="rvalue">' + ND1.toFixed(6) + '</span>' +
+    '</div>' +
+    '<div class="result-line">' +
+      '<span class="rlabel">N(d\u2082)</span>' +
+      '<span class="rvalue">' + ND2.toFixed(6) + '</span>' +
+    '</div>' +
+    '<hr class="result-divider">' +
+    '<div class="result-line">' +
+      '<span class="rlabel">PV(K)</span>' +
+      '<span class="rvalue">$' + PVK.toFixed(4) + '</span>' +
+    '</div>' +
+    '<div class="result-line">' +
+      '<span class="rlabel">PARITY CHECK: C \u2212 P</span>' +
+      '<span class="rvalue">$' + (CPRICE - PPRICE).toFixed(4) + '</span>' +
+    '</div>' +
+    '<div class="result-line">' +
+      '<span class="rlabel">S \u2212 PV(K)</span>' +
+      '<span class="rvalue">$' + (S - PVK).toFixed(4) + '</span>' +
+    '</div>';
+}
+
+var inputs = document.querySelectorAll('input');
+for (var i = 0; i < inputs.length; i++) {
+  inputs[i].addEventListener('input', compute);
+}
+</script>
+</body>
+</html>
