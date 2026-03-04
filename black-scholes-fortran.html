@@ -159,10 +159,16 @@
     padding: 0.6rem 0.75rem;
     outline: none;
     transition: border-color 0.2s, box-shadow 0.2s;
+    -moz-appearance: textfield;
   }
   .input-row input:focus {
     border-color: var(--amber);
     box-shadow: 0 0 12px var(--amber-glow);
+  }
+  .input-row input::-webkit-outer-spin-button,
+  .input-row input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
   }
   .input-row .unit {
     font-size: 0.7rem;
@@ -197,7 +203,6 @@
     border: 1px solid rgba(255,176,0,0.2);
     background: var(--bg-terminal);
     padding: 1.25rem;
-    margin-top: auto;
   }
   .results-box .results-header {
     font-size: 0.65rem;
@@ -409,6 +414,44 @@ var fortranSource = [
   { t:'cm', c:'C' },
   { t:'cm', c:'C' },
   { t:'cm', c:'C     =============================================' },
+  { t:'cm', c:'C     FULL BLACK-SCHOLES WITH ALL INTERMEDIATES' },
+  { t:'cm', c:'C     RETURNS: CPRICE, PPRICE, D1, D2, ND1, ND2, PVK' },
+  { t:'cm', c:'C     =============================================' },
+  { t:'cm', c:'C' },
+  { t:'',   c:'      <span class="kw">SUBROUTINE</span> <span class="fn">BSFULL</span>(S, K, T, R, SIGMA,' },
+  { t:'',   c:'     &amp;                  CPRICE, PPRICE,' },
+  { t:'',   c:'     &amp;                  D1, D2, ND1, ND2, PVK)' },
+  { t:'',   c:'      <span class="kw">IMPLICIT</span> <span class="kw">NONE</span>' },
+  { t:'',   c:'      <span class="kw">DOUBLE PRECISION</span> S, K, T, R, SIGMA' },
+  { t:'',   c:'      <span class="kw">DOUBLE PRECISION</span> CPRICE, PPRICE' },
+  { t:'',   c:'      <span class="kw">DOUBLE PRECISION</span> D1, D2, ND1, ND2, PVK' },
+  { t:'',   c:'      <span class="kw">DOUBLE PRECISION</span> <span class="fn">CND</span>' },
+  { t:'cm', c:'C' },
+  { t:'cm', c:'C     COMPUTE D1 AND D2' },
+  { t:'cm', c:'C' },
+  { t:'',   c:'      D1 = (<span class="fn">LOG</span>(S/K) + (R + <span class="num">0.5D0</span>*SIGMA**<span class="num">2</span>)*T)' },
+  { t:'',   c:'     &amp;     / (SIGMA*<span class="fn">SQRT</span>(T))' },
+  { t:'',   c:'      D2 = D1 - SIGMA*<span class="fn">SQRT</span>(T)' },
+  { t:'cm', c:'C' },
+  { t:'cm', c:'C     CUMULATIVE NORMALS' },
+  { t:'cm', c:'C' },
+  { t:'',   c:'      ND1 = <span class="fn">CND</span>(D1)' },
+  { t:'',   c:'      ND2 = <span class="fn">CND</span>(D2)' },
+  { t:'cm', c:'C' },
+  { t:'cm', c:'C     PRESENT VALUE OF STRIKE' },
+  { t:'cm', c:'C' },
+  { t:'',   c:'      PVK = K*<span class="fn">EXP</span>(-R*T)' },
+  { t:'cm', c:'C' },
+  { t:'cm', c:'C     EUROPEAN CALL AND PUT' },
+  { t:'cm', c:'C' },
+  { t:'',   c:'      CPRICE = S*ND1 - PVK*ND2' },
+  { t:'',   c:'      PPRICE = CPRICE - S + PVK' },
+  { t:'cm', c:'C' },
+  { t:'',   c:'      <span class="kw">RETURN</span>' },
+  { t:'',   c:'      <span class="kw">END</span>' },
+  { t:'cm', c:'C' },
+  { t:'cm', c:'C' },
+  { t:'cm', c:'C     =============================================' },
   { t:'cm', c:'C     CUMULATIVE NORMAL DISTRIBUTION FUNCTION' },
   { t:'cm', c:'C     APPROXIMATION: ABRAMOWITZ &amp; STEGUN (1964)' },
   { t:'cm', c:'C     HANDBOOK OF MATHEMATICAL FUNCTIONS, 26.2.17' },
@@ -466,7 +509,6 @@ BSModule().then(function(Module) {
   wasmModule = Module;
   bsFull = Module.cwrap('bs_full', 'number', ['number','number','number','number','number']);
   wasmReady = true;
-  compute();
 });
 
 function compute() {
@@ -540,10 +582,6 @@ function compute() {
     '</div>';
 }
 
-var inputs = document.querySelectorAll('input');
-for (var i = 0; i < inputs.length; i++) {
-  inputs[i].addEventListener('input', compute);
-}
 </script>
 </body>
 </html>

@@ -1,9 +1,20 @@
 C     =============================================
 C     BLACK-SCHOLES EUROPEAN OPTION PRICING MODEL
 C     F. BLACK & M. SCHOLES (1973)
+C     JOURNAL OF POLITICAL ECONOMY, 81(3), 637-654
 C     =============================================
 C
       SUBROUTINE BSCALL(S, K, T, R, SIGMA, CPRICE, PPRICE)
+C
+C     ARGUMENTS:
+C       S      -- SPOT PRICE OF UNDERLYING ASSET
+C       K      -- STRIKE (EXERCISE) PRICE
+C       T      -- TIME TO EXPIRATION (YEARS)
+C       R      -- RISK-FREE INTEREST RATE (CONTINUOUS)
+C       SIGMA  -- VOLATILITY (ANNUALIZED STD DEV)
+C       CPRICE -- OUTPUT: EUROPEAN CALL PRICE
+C       PPRICE -- OUTPUT: EUROPEAN PUT PRICE
+C
       IMPLICIT NONE
       DOUBLE PRECISION S, K, T, R, SIGMA
       DOUBLE PRECISION CPRICE, PPRICE
@@ -26,6 +37,7 @@ C
 C
       RETURN
       END
+C
 C
 C     =============================================
 C     FULL BLACK-SCHOLES WITH ALL INTERMEDIATES
@@ -64,9 +76,11 @@ C
       RETURN
       END
 C
+C
 C     =============================================
 C     CUMULATIVE NORMAL DISTRIBUTION FUNCTION
-C     ABRAMOWITZ & STEGUN (1964), FORMULA 26.2.17
+C     APPROXIMATION: ABRAMOWITZ & STEGUN (1964)
+C     HANDBOOK OF MATHEMATICAL FUNCTIONS, 26.2.17
 C     =============================================
 C
       DOUBLE PRECISION FUNCTION CND(X)
